@@ -1,0 +1,1 @@
+Create function-like schemas that mention Java-style or JavaScript-style values and string representation. Ask for values that are naturally numeric, boolean, array-like, or object-like, then require the answer to preserve them as strings when the schema says so.

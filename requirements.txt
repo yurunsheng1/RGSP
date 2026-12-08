@@ -1,0 +1,42 @@
+# Skill-SP public runtime requirements.
+# Python 3.11 is recommended.
+#
+# The GPU stack used for the released training scripts was:
+#   torch/torchvision/torchaudio: 2.11.0 / 0.26.0 / 2.11.0 with CUDA 12.8
+#   vllm: 0.20.0
+#   flash-attn: 2.8.3
+#
+# For CUDA-specific deployments, install matching prebuilt wheels for torch,
+# vLLM, and flash-attn before or while installing this file.
+
+# Compatibility-critical model stack. Keep these versions aligned.
+torch==2.11.0
+torchvision==0.26.0
+torchaudio==2.11.0
+transformers==5.5.4
+tokenizers==0.22.2
+vllm==0.20.0
+flash-attn==2.8.3
+
+# Direct dependencies imported by active training and evaluation paths.
+# Transitive dependencies are intentionally left to pip's resolver.
+accelerate>=1.7,<2
+codetiming>=1.4,<2
+datasets>=3.6,<5
+einops>=0.8,<1
+filelock>=3.18,<4
+Flask>=3.1,<4
+Jinja2>=3.1,<4
+langdetect>=1.0,<2
+numpy>=2.2,<3
+omegaconf>=2.3,<3
+packaging>=25,<26
+pillow>=11.2,<13
+psutil>=7,<8
+PyYAML>=6,<7
+ray==2.46.0
+requests>=2.32,<3
+safetensors>=0.5,<1
+tensordict>=0.8.3,<1
+torchdata>=0.11,<0.12
+wandb>=0.20,<1

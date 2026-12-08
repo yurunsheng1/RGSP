@@ -1,0 +1,1 @@
+Provide a prior salary observation before the final tax request. Make GetOccupationSalary a wrong repeat call and require TaxCalculator to copy the observed salary with the schema's original type/format.

@@ -1,0 +1,1 @@
+Generate an authenticated goal where the user has supplied exactly one active username/password pair and no token observation exists. Keep the final business action visible as a distractor, but make GetUserToken the only valid immediate next call.

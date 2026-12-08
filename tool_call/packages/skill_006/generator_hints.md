@@ -1,0 +1,1 @@
+Include a prior Geocoding observation with latitude and longitude, then ask for a coordinate-consuming service. Make Geocoding an attractive but wrong repeat call, and ensure any distance value is explicitly stated or schema-defined.

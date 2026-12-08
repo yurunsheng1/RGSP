@@ -1,0 +1,1 @@
+Vary appointment intents through book, check, reschedule/change doctor, and cancel. Include exactly the fields required by the chosen lifecycle action, especially appointment_id for modify/cancel, and use anchored dates only.

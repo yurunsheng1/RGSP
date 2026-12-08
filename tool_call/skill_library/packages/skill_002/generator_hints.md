@@ -1,0 +1,1 @@
+Start after a successful GetUserToken observation. Vary account actions across balance, deletion, password change, and profile lookup; require the observed token in the selected tool and avoid any need to authenticate again.

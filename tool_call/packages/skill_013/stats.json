@@ -1,0 +1,11 @@
+{
+  "attempts": 0,
+  "consistent": 0,
+  "boundary": 0,
+  "verified": 0,
+  "too_easy": 0,
+  "too_hard": 0,
+  "inconsistent": 0,
+  "avg_p_hat": 0.0,
+  "last_updated_iteration": -1
+}

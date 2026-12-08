@@ -1,0 +1,1 @@
+Generate service-style APIs with multiple same-domain functions and one final action intent. Include plausible distractor tools, but make the correct route deterministic from the action verb, schema, and grounded parameters.

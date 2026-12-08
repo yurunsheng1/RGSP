@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+
+export LOGICAL_SKILL_SP_ENABLED=1
+export LOGICAL_SKILL_SP_MATERIALIZE_PACKAGES=${LOGICAL_SKILL_SP_MATERIALIZE_PACKAGES:-1}
+export LOGICAL_SKILL_SP_CURRICULUM_STAGE=${LOGICAL_SKILL_SP_CURRICULUM_STAGE:-full-mix}
+
+exec "$(dirname "$0")/logical_solver_train.sh" "$@"

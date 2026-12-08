@@ -1,0 +1,1 @@
+validate_sample should require answer.name to be one of QueryBalance/DeleteAccount/ModifyPassword/AccountInfo, forbid GetUserToken, require token, and check token/password fields are grounded in the dialogue or observations.

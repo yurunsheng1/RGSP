@@ -1,0 +1,1 @@
+Begin after token acquisition and choose one reminder lifecycle action. Ground every token, reminder_id, content, and time field; use exact YYYY-MM-DD HH:MM:SS timestamps and avoid ambiguous reminder targets.

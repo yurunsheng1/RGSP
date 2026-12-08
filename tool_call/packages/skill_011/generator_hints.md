@@ -1,0 +1,1 @@
+Generate compact function-style tools with required parameters, then ask for one operation whose required argument values are explicitly stated. Use same-domain distractors sparingly and keep the answer to one grounded JSON tool call.

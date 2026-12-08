@@ -1,0 +1,1 @@
+Keep the final medical intent singular: symptom lookup, emergency guidance, health-data query, or health-data recording. Use explicit user_id and timestamp spans for data tools, and avoid combining appointment or multiple medical intents.
