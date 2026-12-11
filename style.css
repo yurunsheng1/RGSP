@@ -13,8 +13,10 @@
 .final-results .model-name{font-weight:700;vertical-align:middle;border-bottom:0}
 .final-results tbody+tbody{border-top:1px solid var(--ink)}
 .final-results tbody tr:last-child th,.final-results tbody tr:last-child td,.adherence-results tbody tr:last-child th,.adherence-results tbody tr:last-child td{border-bottom:0}
-.score{display:inline-grid;grid-template-columns:5ch 1ch 4ch;column-gap:.45ch;align-items:baseline;white-space:nowrap;font-size:15px;font-weight:400;letter-spacing:0}
+.score{display:inline-grid;grid-template-columns:5ch 1ch 5ch;column-gap:.45ch;align-items:baseline;white-space:nowrap;font-size:15px;font-weight:400;letter-spacing:0}
 .score .mean{text-align:right}.score .plus-minus{text-align:center;color:var(--muted);font-size:13px;font-weight:400}.score .sampling-sd{text-align:left;font-size:13px;font-weight:400;color:var(--muted)}
 .final-results .rgsp-result th,.final-results .rgsp-result .mean{color:var(--blue);font-weight:700}
 .metric-unit{display:block;font-size:13px;font-weight:400;line-height:1.5;color:var(--muted);margin-top:4px}
 .small-note.table-definition{margin-top:-9px}.table-scroll+.small-note{max-width:none}
+
+.score-unit{font-size:13px;color:var(--muted);font-weight:400;text-align:left}
