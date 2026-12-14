@@ -2,7 +2,7 @@
 
 Code for **Retention-Guided Self-Play (RGSP)**.
 
-Paper coming soon.
+[Paper](https://arxiv.org/abs/2612.14114) · [Project Page](https://yurunsheng1.github.io/RGSP/)
 
 ## Overview
 
@@ -16,7 +16,7 @@ RGSP uses Questioner-generated references to construct evolving retention constr
 - **Dynamic retention:** generation, validation, and refresh of reference responses.
 - **Constrained updates:** retention NLL and gradient projection, with fixed-bank and additive-NLL controls.
 
-This repository is being prepared for release. Standalone end-to-end reproduction remains to be verified.
+The RGSP project is available, with the implementation in this repository and the method overview, figures, and experimental results on the project page.
 
 ## Acknowledgments
 
