@@ -125,6 +125,13 @@ echo "Questioner workload: rollout_batch_size=$questioner_rollout_batch_size glo
 echo "Questioner lookahead: enabled=$questioner_lookahead_enabled beta=$questioner_lookahead_beta clip=[$questioner_lookahead_min_weight,$questioner_lookahead_max_weight] source=$questioner_lookahead_source"
 print_trainer_extra_args
 
+if [[ -z "${SKILL_SP_QUESTIONER_PROMPT_DATA:-}" ]]; then
+    export SKILL_SP_QUESTIONER_PROMPT_DATA="$STORAGE_PATH/questioner_prompt_rows"
+    if [[ ! -f "$SKILL_SP_QUESTIONER_PROMPT_DATA/dataset_dict.json" ]]; then
+        python3 experiment_orchestration/full/prepare_prompts.py "$SKILL_SP_QUESTIONER_PROMPT_DATA"
+    fi
+fi
+
 bash vllm_service_init/start.sh "$solver_model_path" "$RUN_ID" "$reward_max_tokens"
 
 CUDA_VISIBLE_DEVICES="${SKILL_SP_TRAINING_GPUS:-0,1,2,3}" python3 -m verl.trainer.main \

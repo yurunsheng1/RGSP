@@ -16,7 +16,15 @@ RGSP uses Questioner-generated references to construct evolving retention constr
 - **Dynamic retention:** generation, validation, and refresh of reference responses.
 - **Constrained updates:** retention NLL and gradient projection, with fixed-bank and additive-NLL controls.
 
-The RGSP project is available, with the implementation in this repository and the method overview, figures, and experimental results on the project page.
+## Qwen API-Bank training
+
+Use a Python 3.11 environment with the [training dependencies](requirements.txt). Set the data paths as described in [Setup](docs/RELEASE_STATUS.md).
+
+```bash
+bash scripts/launch_qwen_api_bank_projection.sh --dry-run /path/to/Qwen3-4B-Instruct-2507 /path/to/new-run
+```
+
+Remove `--dry-run` to start five rounds on eight idle GPUs.
 
 ## Acknowledgments
 

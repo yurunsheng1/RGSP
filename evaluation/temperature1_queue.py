@@ -24,7 +24,7 @@ def replay(name, model):
     path = folder / 'results_api_bank.json'
     settings = json.loads((folder / 'accuracy_api_bank.json').read_text())
     assert settings['temperature'] == 1 and settings['num_samples'] == 8
-    gold = {(x['level'], x['id']): x for x in load_api_bank_records(data_dir=str(SRC / 'benchmarks/API-Bank'))}
+    gold = {(x['level'], x['id']): x for x in load_api_bank_records()}
     rows = [x for x in json.loads(path.read_text()) if 'system' in x]
     seen = set(); correct = total = 0
     for x in rows:

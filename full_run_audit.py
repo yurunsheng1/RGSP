@@ -1,6 +1,6 @@
-"""Receipts for a fresh Gemma Q1-Q5/S1-S5 lineage; no fixed plastic count."""
+"""Receipts for a fresh Qwen Q1-Q5/S1-S5 lineage; no fixed plastic count."""
 from pathlib import Path
-import argparse,json,hashlib,re,math,os,shutil
+import argparse,json,hashlib,math,os,shutil
 from datetime import datetime,timezone
 from collections import Counter
 SRC=Path(__file__).resolve().parent
@@ -85,12 +85,31 @@ def freeze(i,name,parent,qer,bank):
   if p.exists():shutil.copy2(p,dest/('retention'+suffix))
  write(dest/'FROZEN_INPUTS.json',{'utc':now(),'round':i,'solver_parent':parent,'new_questioner':qer,'actual_plastic_count':len(records),'acquisition_receipt':str(dest/'ACQUISITION_ACCEPTANCE.json'),'acquisition_receipt_sha256':sha(dest/'ACQUISITION_ACCEPTANCE.json'),'source_counts':dict(counts),'plastic_sha256':sha(dest/'plastic.json'),'bank_sha256':sha(dest/'retention.json'),'dataset_files_sha256':{str(p):sha(p) for p in (STORAGE/f'datasets/{name}/train').iterdir() if p.is_file()},'capacity':256,'no_benchmark_prompt_overlap':True,'new_anchor_parent_typed_exact_correct':True,'training_pool':str(pool),'training_bank':bank})
  print('FROZEN_INPUT_ACCEPTED',i,len(records),dict(counts),flush=True)
-STEP_HEADER_RE = r'(?m)^(?:\(Runner pid=\d+\)\s+)?Step (\d+)\s*$'
+
+def projection_metrics(metrics):
+    """The projection method is enabled on every step, even without conflict."""
+    if metrics["actor/retention_projection_enabled"] != 1 or metrics.get("actor/retention_nll_add_enabled", 0):
+        raise ValueError("Expected projection rather than additive NLL")
+    if metrics["actor/cagrad_normalized"] != 0:
+        raise ValueError("Expected unnormalized gradients")
+    return {k: v for k, v in metrics.items() if k.startswith("actor/retention_projection_")}
+
+
+def checkpoint_size(model):
+    index = model / "model.safetensors.index.json"
+    shards = set(read(index)["weight_map"].values()) if index.exists() else {"model.safetensors"}
+    total = sum((model / shard).stat().st_size for shard in shards)
+    if total <= 8_000_000_000:
+        raise ValueError(f"Incomplete Qwen3-4B weights in {model}")
+    return total
+
 
 def training(i,role):
  steps=5 if role=='q' else 15
  name=f'qwen3-4b-ins_{"questioner" if role=="q" else "solver"}_v{i}'
+ projection = os.environ.get('SKILL_SP_SOLVER_GRADIENT_METHOD') == 'retention_projection'
  evidence={}
+ projected=[]
  for step in range(1,steps+1):
   path=R/f'metrics/{name}/step_{step}.json'; row=read(path)
   assert row['step']==step
@@ -98,10 +117,12 @@ def training(i,role):
   assert all(not isinstance(v,(float,int)) or math.isfinite(v) for v in m.values()),(name,step,'nonfinite')
   assert abs(m['actor/kl_coef']-.01)<1e-9,(name,step,'KL')
   assert role=='s' or not any(('retention_projection_enabled' in k or 'cagrad_stable_loss' in k) and v for k,v in m.items()),(name,step,'unexpected Questioner retention objective')
+  if role == 's' and projection:
+   projected.append(projection_metrics(m))
   evidence[str(path)]=sha(path)
  model=STORAGE/f'models/{name}/global_step_{steps}/actor/huggingface'
- weight=model/'model.safetensors';assert weight.stat().st_size>8_000_000_000
- receipt={'role':role,'round':i,'steps':list(range(1,steps+1)),'model':str(model),'model_bytes':weight.stat().st_size,'finite_metrics':True,'kl_coef':.01,'retention_enabled':False,'gradient_method':'standard GRPO','metric_files_sha256':evidence,'log_sha256':sha(R/f'logs/{role}{i}.log'),'utc':now()}
+ weight_bytes=checkpoint_size(model)
+ receipt={'role':role,'round':i,'steps':list(range(1,steps+1)),'model':str(model),'model_bytes':weight_bytes,'finite_metrics':True,'kl_coef':.01,'retention_enabled':False,'gradient_method':'standard GRPO','metric_files_sha256':evidence,'log_sha256':sha(R/f'logs/{role}{i}.log'),'utc':now()}
  if role=='s':
   inputs=read(R/f'audit/round{i}/FROZEN_INPUTS.json')
   assert sha(inputs['acquisition_receipt'])==inputs['acquisition_receipt_sha256']
@@ -110,8 +131,14 @@ def training(i,role):
   assert sha(inputs['training_bank'])==inputs['bank_sha256']
   assert sha(R/f'audit/round{i}/plastic.json')==inputs['plastic_sha256']
   assert all(sha(p)==h for p,h in inputs['dataset_files_sha256'].items())
+  if projection:
+   receipt.update(retention_enabled=True, gradient_method='retention_projection',
+                  retention_capacity=inputs['capacity'], bank_sha256=inputs['bank_sha256'],
+                  projection_metrics=projected)
   receipt['frozen_inputs']=inputs
   receipt['fresh_supplements_and_optimizer_continuations']=[read(p) for p in sorted((R/f'audit/round{i}/refills').glob('*/REQUEST.json'))]
+ if not projection:
+  audit_additive_control(i, role, receipt)
  write(R/f'audit/{role}{i}_TRAINING_ACCEPTANCE.json',receipt)
  return str(model)
 def replay(name,model):
@@ -130,11 +157,9 @@ def replay(name,model):
   v=[s for k,s in scores.items() if k[0]==level];levels[level]={'correct':sum(v),'total':len(v),'acc_pct':100*sum(v)/len(v)}
  a={'name':name,'model':model,'correct':sum(scores.values()),'total':597,'acc_pct':100*sum(scores.values())/597,'levels':levels,'replayed':True,'unparseable':sum(not parse_tool_calls(x['responses'][0]) for x in rows),'multiple_calls':sum(len(parse_tool_calls(x['responses'][0]))>1 for x in rows),'file_sha256':sha(path),'path':str(path),'utc':now()}
  write(R/f'audit/{name}_GREEDY_ACCEPTANCE.json',a);results=read(R/'INTERIM_RESULTS.json') if (R/'INTERIM_RESULTS.json').exists() else {};results[name]=a;write(R/'INTERIM_RESULTS.json',results);print('GREEDY_ACCEPTED',name,a['acc_pct'],flush=True);return a
-_base_training=training
 
-def training(i,role):
- model=_base_training(i,role)
- path=R/f'audit/{role}{i}_TRAINING_ACCEPTANCE.json';receipt=read(path)
+def audit_additive_control(i, role, receipt):
+ """Check the matched-initialization additive control separately from fresh projection."""
  if role=='s':
   nll=[]
   for step in range(1,16):
@@ -147,21 +172,34 @@ def training(i,role):
    nll.append({k:v for k,v in m.items() if 'retention_nll' in k or k in ('actor/cagrad_stable_loss','actor/cagrad_stable_entropy','actor/cagrad_combined_grad_norm')})
   receipt.update(retention_enabled=True,gradient_method='additive dynamic-bank NLL',alpha=.5,retention_capacity=256,bank_sha256=read(R/f'audit/round{i}/FROZEN_INPUTS.json')['bank_sha256'],nll_metrics=nll)
  elif i==1:receipt.update(training_reused_from=read(R/'audit/MATCHED_S1_INPUTS.json')['reference'],fresh_training=False)
- write(path,receipt);return model
+
 
 def finalize():
+ projection = os.environ.get('SKILL_SP_SOLVER_GRADIENT_METHOD') == 'retention_projection'
  results={'Base':replay('Base',BASE)};train={}
  for i in range(1,6):
   q=training(i,'q');solver=training(i,'s')
   train[f'q{i}']=read(R/f'audit/q{i}_TRAINING_ACCEPTANCE.json');train[f's{i}']=read(R/f'audit/s{i}_TRAINING_ACCEPTANCE.json')
+  if projection:
+   request=read(R/f'audit/q{i}_REQUEST.json')
+   assert request['questioner_parent']==(BASE if i==1 else train[f'q{i-1}']['model'])
+   assert request['solver_for_reward']==(BASE if i==1 else train[f's{i-1}']['model'])
+   assert q==request['expected_model']
   results[f'S{i}']=replay(f'S{i}',solver)
  avg8={n:read(R/f'temperature1/{n}_ACCEPTANCE.json') for n in results}
  assert all(v['raw_scores_replayed'] and v['total']==4776 for v in avg8.values())
- fixed=read(R/'banks/FIXED_BANK_ACCEPTANCE.json');assert sha(fixed['bank'])==fixed['bank_sha256']
- assert train['s1']['bank_sha256']==fixed['bank_sha256']
+ if projection:
+  fixed=None
+  title='Qwen3-4B API-Bank RGSP'
+  description='The Questioner maintains the reference bank across five rounds of retention projection.'
+ else:
+  fixed=read(R/'banks/FIXED_BANK_ACCEPTANCE.json');assert sha(fixed['bank'])==fixed['bank_sha256']
+  assert train['s1']['bank_sha256']==fixed['bank_sha256']
+  title='Qwen3-4B API-Bank Dynamic NLL alpha=0.5'
+  description='Additive NLL with a matched initial reference bank.'
  bank_history={str(i):{'sha256':train[f's{i}']['bank_sha256'],'report':read(R/f'audit/round{i}/retention.report.json')} for i in range(1,6)}
  write(R/'FINAL_RESULTS.json',dict(status='complete',protocol=read(R/'PROTOCOL.json'),results=results,temperature1_avg8=avg8,training=train,initial_bank=fixed,bank_history=bank_history,all_eval_scores_replayed=True,utc=now()))
- lines=['# Qwen3-4B API Bank Dynamic NLL alpha=0.5','','Matched initial 256 anchors, refreshed in rounds 2-5; GRPO + KL .01 + NLL .5; unnormalized additive gradients.','','| Model | Greedy | T1 avg@8 |','|---|---:|---:|']
+ lines=['# '+title,'',description,'','| Model | Greedy | T1 avg@8 |','|---|---:|---:|']
  for name,v in results.items():lines.append(f"| {name} | {v['acc_pct']:.4f}% | {avg8[name]['acc_pct']:.4f}% |")
  (R/'REPORT.md').write_text('\n'.join(lines)+'\n')
 if __name__=='__main__':
